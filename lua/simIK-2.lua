@@ -14,6 +14,34 @@ function simIK._getObjectPose(env, handle, rel)
     return {p[1], p[2], p[3], q[1], q[2], q[3], q[4]}
 end
 
+local export = {} -- public simIK-2 API
+
+--==================================================================
+-- enums
+--==================================================================
+
+simIK.constraint = {
+    x = simIK.constraint_x,
+    y = simIK.constraint_y,
+    z = simIK.constraint_z,
+    alphabeta = simIK.constraint_alpha_beta,
+    gamma = simIK.constraint_gamma,
+    position = simIK.constraint_position,
+    orientation = simIK.constraint_orientation,
+    pose = simIK.constraint_pose,
+}
+export.constraint = simIK.constraint
+
+simIK.calc = {
+    notperformed = simIK.calc_notperformed,
+    cannotinvert = simIK.calc_cannotinvert,
+    outoftolerance = simIK.calc_notwithintolerance,
+    largesteps = simIK.calc_stepstoobig,
+    boundshit = simIK.calc_limithit,
+    invalidcallbackdata = simIK.calc_invalidcallbackdata,
+}
+export.calc = simIK.calc
+
 --==================================================================
 -- IK object class
 --==================================================================
@@ -858,6 +886,7 @@ end
 --==================================================================
 
 local IK = class('IK')
+export.IK = IK
 properties.enable(IK)
 
 IK.static.property('objects', { -- just for doc
@@ -891,22 +920,6 @@ function IK:initialize()
     self._ikGroupHandles = {}
     self._simToIkMap = {}
     self._ikDebug = nil
-
-    self.constraint_x = simIK.constraint_x
-    self.constraint_y = simIK.constraint_y
-    self.constraint_z = simIK.constraint_z
-    self.constraint_alphabeta = simIK.constraint_alpha_beta
-    self.constraint_gamma = simIK.constraint_gamma
-    self.constraint_position = simIK.constraint_position
-    self.constraint_orientation = simIK.constraint_orientation
-    self.constraint_pose = simIK.constraint_pose
-
-    self.calc_notperformed = simIK.calc_notperformed
-    self.calc_cannotinvert = simIK.calc_cannotinvert
-    self.calc_outoftolerance = simIK.calc_notwithintolerance
-    self.calc_largesteps = simIK.calc_stepstoobig
-    self.calc_boundshit = simIK.calc_limithit
-    self.calc_invalidcallbackdata = simIK.calc_invalidcallbackdata
 end
 
 function IK:createGroup(opt)
@@ -1869,7 +1882,7 @@ function IK:_eraseDebugOverlay(...)
 end
 
 -- Both simIK() and simIK.IK() (preferred) work:
-return setmetatable({IK = IK}, {
+return setmetatable(export, {
     __call = function(_, ...) return IK(...) end
 })
 -- return IK
