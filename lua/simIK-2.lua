@@ -24,7 +24,7 @@ simIK.constraint = {
     x = simIK.constraint_x,
     y = simIK.constraint_y,
     z = simIK.constraint_z,
-    alphabeta = simIK.constraint_alpha_beta,
+    alphaBeta = simIK.constraint_alpha_beta,
     gamma = simIK.constraint_gamma,
     position = simIK.constraint_position,
     orientation = simIK.constraint_orientation,
@@ -33,12 +33,12 @@ simIK.constraint = {
 export.constraint = simIK.constraint
 
 simIK.calc = {
-    notperformed = simIK.calc_notperformed,
-    cannotinvert = simIK.calc_cannotinvert,
-    outoftolerance = simIK.calc_notwithintolerance,
-    largesteps = simIK.calc_stepstoobig,
-    boundshit = simIK.calc_limithit,
-    invalidcallbackdata = simIK.calc_invalidcallbackdata,
+    notPerformed = simIK.calc_notperformed,
+    cannotInvert = simIK.calc_cannotinvert,
+    outOfTolerance = simIK.calc_notwithintolerance,
+    largeSteps = simIK.calc_stepstoobig,
+    boundsHit = simIK.calc_limithit,
+    invalidCallbackData = simIK.calc_invalidcallbackdata,
 }
 export.calc = simIK.calc
 
@@ -325,7 +325,7 @@ end
 local IKElement = class('IKElement')
 properties.enable(IKElement)
 
-IKElement.static.property('jointList', { -- just for doc
+IKElement.static.property('joints', { -- just for doc
     type = sim.propertytype_objectarray,
     flags = sim.propertyinfo_silent | sim.propertyinfo_notwritable | sim.propertyinfo_modelhashexclude,
     info = {description = "The involved joints, from base to tip"},
@@ -411,7 +411,7 @@ function IKElement:initialize(ik, group, elementHandle, opt)
     self._group = group
     self.handle = elementHandle
     self._joints = {} -- set in addElementFromScene
-    self.jointList = {} -- set in addElementFromScene
+    self.joints = {} -- set in addElementFromScene
 
     opt = opt or {}
 
@@ -432,7 +432,7 @@ end
 local IKGroup = class('IKGroup')
 properties.enable(IKGroup)
 
-IKGroup.static.property('elementList', { -- just for doc
+IKGroup.static.property('elements', { -- just for doc
     type = sim.propertytype_objectarray,
     flags = sim.propertyinfo_silent | sim.propertyinfo_notwritable | sim.propertyinfo_modelhashexclude,
     info = {description = "The elements in this group"},
@@ -516,7 +516,7 @@ function IKGroup:initialize(ik, groupHandle, opt)
     self._ik = ik
     self.handle = groupHandle
     self._elementMap = {}
-    self.elementList = {}
+    self.elements = {}
     self._joints = {}
 
 --    local meth, damp, it = simIK.getGroupCalculation(self._ik.handle, self.handle)
@@ -556,11 +556,11 @@ function IKGroup:solve(opt)
     }, opt)
 
     local ok
-    for i = 1, #self.elementList do
-        local el = self.elementList[i]
+    for i = 1, #self.elements do
+        local el = self.elements[i]
         local enabledJoints = false
-        for j = 1, #el.jointList do
-            local joint = el.jointList[j]
+        for j = 1, #el.joints do
+            local joint = el.joints[j]
             if opt.returnExtras then
                 joint.grpMetaData = {joint = joint, initConf = joint.jointConfiguration, index = 0, cnt = 0}
             end
@@ -607,11 +607,11 @@ function IKGroup:solve(opt)
     if opt.returnExtras then
         if retVal then
             local vect = {}
-            for i = 1, #self.elementList do
-                local el = self.elementList[i]
+            for i = 1, #self.elements do
+                local el = self.elements[i]
                 local jv = {}
-                for j = 1, #el.jointList do
-                    local joint = el.jointList[j]
+                for j = 1, #el.joints do
+                    local joint = el.joints[j]
                     if joint.grpMetaData.index == 0 then
                         joint.grpMetaData.index = #vect + 1 + #jv
                         local conf = joint.jointConfiguration
@@ -628,10 +628,10 @@ function IKGroup:solve(opt)
             end
             vec = simEigen.Vector(vect)
         end
-        for i = 1, #self.elementList do
-            local el = self.elementList[i]
-            for j = 1, #el.jointList do
-                local joint = el.jointList[j]
+        for i = 1, #self.elements do
+            local el = self.elements[i]
+            for j = 1, #el.joints do
+                local joint = el.joints[j]
                 if joint.grpMetaData and joint.grpMetaData.cnt ~= 0 then
                     metaData[#metaData + 1] = joint.grpMetaData
                 end
@@ -673,39 +673,39 @@ function IKGroup:addElementFromScene(base, tip, target, const, opt)
     opt.constraints = const
     local element = IKElement(ik, self, elementHandle, opt)
     self._elementMap[elementHandle] = element
-    self.elementList[#self.elementList + 1] = element
+    self.elements[#self.elements + 1] = element
 
     -- Wrap simIK objects:
     for k, v in pairs(simToIkMap) do
-        if self._ik.objects[k] == nil then
+        if self._ik.objectMap[k] == nil then
             if simIK.getObjectType(ik.handle, v) == simIK.objecttype_joint then
                 local joint = IKJoint(ik, v)
                 joint.sceneObjectHandle = k
-                ik.objects[k] = joint
-                ik.joints[k] = joint
+                ik.objectMap[k] = joint
+                ik.jointMap[k] = joint
                 ik._objectsMap[v] = joint
             else
                 local obj = IKObject(ik, v)
                 obj.sceneObjectHandle = k
-                ik.objects[k] = obj
+                ik.objectMap[k] = obj
                 ik._objectsMap[v] = obj
             end
         end
     end
-    element.base = ik.objects[baseH]
-    element.tip = ik.objects[tipH]
-    element.target = ik.objects[targetH]
+    element.base = ik.objectMap[baseH]
+    element.tip = ik.objectMap[tipH]
+    element.target = ik.objectMap[targetH]
 
     local obj = tip.parent
     while obj ~= base do
-        if obj.type == 'joint' and ik.joints[obj.handle] then
-            self._joints[obj.handle] = ik.joints[obj.handle]
-            element._joints[obj.handle] = ik.joints[obj.handle]
-            element.jointList[#element.jointList + 1] = ik.joints[obj.handle]
+        if obj.type == 'joint' and ik.jointMap[obj.handle] then
+            self._joints[obj.handle] = ik.jointMap[obj.handle]
+            element._joints[obj.handle] = ik.jointMap[obj.handle]
+            element.joints[#element.joints + 1] = ik.jointMap[obj.handle]
         end
         obj = obj.parent
     end
-    element.jointList = table.reversed(element.jointList)
+    element.joints = table.reversed(element.joints)
     self.simToIkMap = simToIkMap
     sim2.self:setStepping(false)
     return element
@@ -746,14 +746,14 @@ function IKGroup:findConfig(poses, opt)
     local elementJoints = {}
     local allJointsMap = {}
     if self.enabled then
-        for j = 1, #self.elementList do
-            local v = self.elementList[j]
+        for j = 1, #self.elements do
+            local v = self.elements[j]
             local ej = {}
             if v.enabled then
-                for i = 1, #v.jointList do
-                    if not v.jointList[i].passive then
-                        ej[#ej + 1] = v.jointList[i]
-                        allJointsMap[v.jointList[i].sceneObjectHandle] = v.jointList[i]
+                for i = 1, #v.joints do
+                    if not v.joints[i].passive then
+                        ej[#ej + 1] = v.joints[i]
+                        allJointsMap[v.joints[i].sceneObjectHandle] = v.joints[i]
                     end
                 end
             end
@@ -764,8 +764,8 @@ function IKGroup:findConfig(poses, opt)
     assert(#elementJoints > 0 and #elementJoints == #poses, "element count should match pose count.")
     local startTime = sim2.app.systemTime
     while sim2.app.systemTime - startTime < opt.maxTime do
-        for i = 1, #self.elementList do
-            local v = self.elementList[i]
+        for i = 1, #self.elements do
+            local v = self.elements[i]
             if v.enabled then
                 v.target:setPose(poses[i])
             end
@@ -824,7 +824,7 @@ function IKGroup:syncFromScene()
     sim2.self:setStepping(true)
     local ikEnv = self._ik.handle
     local groupData = self._ik._ikGroupData[self.handle]
-    for k, v in pairs(groupData.joints) do
+    for k, v in pairs(groupData.jointMap) do
         if sim.isHandle(k) then
             if sim.getJointType(k) == sim.joint_spherical then
 --                simIK.setSphericalJointMatrix(ikEnv, v, sim.getJointMatrix(k))
@@ -835,7 +835,7 @@ function IKGroup:syncFromScene()
         else
             -- probably a joint in a dependency relation that was removed
             simIK.eraseObject(ikEnv, v)
-            groupData.joints[k] = nil
+            groupData.jointMap[k] = nil
             self._ik._simToIkMap[k] = nil
         end
     end
@@ -853,7 +853,7 @@ function IKGroup:syncToScene()
     sim2.self:setStepping(true)
     local ikEnv = self._ik.handle
     local groupData = self._ik._ikGroupData[self.handle]
-    for k, v in pairs(groupData.joints) do
+    for k, v in pairs(groupData.jointMap) do
         if sim.isHandle(k) then
             if sim.getJointType(k) == sim.joint_spherical then
                 if sim.getJointMode(k) ~= sim.jointmode_dynamic or not sim.isDynamicallyEnabled(k) then
@@ -869,7 +869,7 @@ function IKGroup:syncToScene()
             end
         else
             simIK.eraseObject(ikEnv, v)
-            groupData.joints[k] = nil
+            groupData.jointMap[k] = nil
             self._ik._simToIkMap[k] = nil
         end
     end
@@ -889,19 +889,19 @@ local IK = class('IK')
 export.IK = IK
 properties.enable(IK)
 
-IK.static.property('objects', { -- just for doc
+IK.static.property('objectMap', { -- just for doc
     type = sim.propertytype_objectmap,
     flags = sim.propertyinfo_silent | sim.propertyinfo_notwritable | sim.propertyinfo_modelhashexclude,
     info = {description = "A map linking scene object handles to their corresponding IK objects"},
 })
 
-IK.static.property('joints', { -- just for doc
+IK.static.property('jointMap', { -- just for doc
     type = sim.propertytype_objectmap,
     flags = sim.propertyinfo_silent | sim.propertyinfo_notwritable | sim.propertyinfo_modelhashexclude,
     info = {description = "A map linking scene joint handles to their corresponding IK joints"},
 })
 
-IK.static.property('groupList', { -- just for doc
+IK.static.property('groups', { -- just for doc
     type = sim.propertytype_objectarray,
     flags = sim.propertyinfo_silent | sim.propertyinfo_notwritable | sim.propertyinfo_modelhashexclude,
     info = {description = "The groups in this IK world"},
@@ -909,10 +909,10 @@ IK.static.property('groupList', { -- just for doc
 
 function IK:initialize()
     self.handle = simIK.createEnvironment()
-    self.objects = {}
-    self.joints = {}
+    self.objectMap = {}
+    self.jointMap = {}
     self._objectsMap = {}
-    self.groupList = {}
+    self.groups = {}
     self._groupMap = {}
 
     -- internal use:
@@ -934,23 +934,23 @@ function IK:createGroup(opt)
     local groupHandle = simIK.createIkGroup(self.handle)
     self._ikGroupHandles[#self._ikGroupHandles + 1] = groupHandle
     local group = IKGroup(self, groupHandle, opt)
-    self.groupList[#self.groupList + 1] = group
+    self.groups[#self.groups + 1] = group
     self._groupMap[groupHandle] = group
     return group
 end
 
 function IK:syncFromScene()
     sim2.self:setStepping(true)
-    for g = 1, #self.groupList do
-        self.groupList[g]:syncFromScene()
+    for g = 1, #self.groups do
+        self.groups[g]:syncFromScene()
     end
     sim2.self:setStepping(false)
 end
 
 function IK:syncToScene()
     sim2.self:setStepping(true)
-    for g = 1, #self.groupList do
-        self.groupList[g]:syncToScene()
+    for g = 1, #self.groups do
+        self.groups[g]:syncToScene()
     end
     sim2.self:setStepping(false)
 end
@@ -988,7 +988,7 @@ function IK:_addElementFromScene(ikGroup, simBase, simTip, simTarget, constraint
     -- simToIkMap is scoped by env (not by group) to avoid duplicates:
     local simToIkMap = self._simToIkMap
     if not groupData then
-        groupData = {joints = {}, targetTipBaseTriplets = {}}
+        groupData = {jointMap = {}, targetTipBaseTriplets = {}}
         self._ikGroupData[ikGroup] = groupData
     end
 
@@ -1025,7 +1025,7 @@ function IK:_addElementFromScene(ikGroup, simBase, simTip, simTarget, constraint
                 simIK.setObjectMatrix(self.handle, ikIterator, sim.getObjectMatrix(simIterator), simIK.handle_world)
             end
             if sim.getObjectType(simIterator) == sim.sceneobject_joint then
-                groupData.joints[simIterator] = ikIterator
+                groupData.jointMap[simIterator] = ikIterator
             end
             if ikPrevIterator ~= -1 then
                 simIK.setObjectParent(ikEnv, ikPrevIterator, ikIterator)
@@ -1078,13 +1078,13 @@ function IK:_addElementFromScene(ikGroup, simBase, simTip, simTarget, constraint
             ikJo_s = createIkJointFromSimJoint(slave)
             simToIkMap[slave] = ikJo_s
             simIK.setObjectMatrix(self.handle, ikJo_s, sim.getObjectMatrix(slave), simIK.handle_world)
-            groupData.joints[slave] = ikJo_s
+            groupData.jointMap[slave] = ikJo_s
         end
         if ikJo_m == nil then
             ikJo_m = createIkJointFromSimJoint(master)
             simToIkMap[master] = ikJo_m
             simIK.setObjectMatrix(self.handle, ikJo_m, sim.getObjectMatrix(master), simIK.handle_world)
-            groupData.joints[master] = ikJo_m
+            groupData.jointMap[master] = ikJo_m
         end
         local dep, off, mult = sim.getJointDependency(slave)
         self:_setJointDependency(ikJo_s, ikJo_m, off, mult)
@@ -1106,9 +1106,9 @@ function IK:remove()
             end
         end
     end
-    self.groupList = {}
-    self.objects = {}
-    self.joints = {}
+    self.groups = {}
+    self.objectMap = {}
+    self.jointMap = {}
     self._objectsMap = {}
     self._groupMap = {}
     self._ikGroupData = {}
@@ -1286,13 +1286,13 @@ function IK:solve(opt)
     end
 
     local ok = false
-    for k = 1, #self.groupList do
-        local group = self.groupList[k]
-        for i = 1, #group.elementList do
-            local el = group.elementList[i]
+    for k = 1, #self.groups do
+        local group = self.groups[k]
+        for i = 1, #group.elements do
+            local el = group.elements[i]
             local enabledJoints = false
-            for j = 1, #el.jointList do
-                local joint = el.jointList[j]
+            for j = 1, #el.joints do
+                local joint = el.joints[j]
                 if opt.returnExtras then
                     joint.ikMetaData = {joint = joint, initConf = joint.jointConfiguration, index = 0, cnt = 0}
                 end
@@ -1310,8 +1310,8 @@ function IK:solve(opt)
     end
     assert(ok, 'nothing to solve.')
 
-    for i = 1, #self.groupList do
-        local group = self.groupList[i]
+    for i = 1, #self.groups do
+        local group = self.groups[i]
         if group.enabled then
             local ret, rea, prec = group:solve(opt)
             if reason == simIK.calc_notperformed then
@@ -1341,13 +1341,13 @@ function IK:solve(opt)
     if opt.returnExtras then
         if retVal then
             local vect = {}
-            for k = 1, #self.groupList do
-                local group = self.groupList[k]
-                for i = 1, #group.elementList do
-                    local el = group.elementList[i]
+            for k = 1, #self.groups do
+                local group = self.groups[k]
+                for i = 1, #group.elements do
+                    local el = group.elements[i]
                     local jv = {}
-                    for j = 1, #el.jointList do
-                        local joint = el.jointList[j]
+                    for j = 1, #el.joints do
+                        local joint = el.joints[j]
                         if joint.ikMetaData.index == 0 then
                             joint.ikMetaData.index = #vect + 1 + #jv
                             local conf = joint.jointConfiguration
@@ -1365,12 +1365,12 @@ function IK:solve(opt)
             end
             vec = simEigen.Vector(vect)
         end
-        for k = 1, #self.groupList do
-            local group = self.groupList[k]
-            for i = 1, #group.elementList do
-                local el = group.elementList[i]
-                for j = 1, #el.jointList do
-                    local joint = el.jointList[j]
+        for k = 1, #self.groups do
+            local group = self.groups[k]
+            for i = 1, #group.elements do
+                local el = group.elements[i]
+                for j = 1, #el.joints do
+                    local joint = el.joints[j]
                     if joint.ikMetaData and joint.ikMetaData.cnt ~= 0 then
                         metaData[#metaData + 1] = joint.ikMetaData
                     end
@@ -1394,13 +1394,13 @@ function IK:_solveProjected(opt)
     end
 
     local ok = false
-    for k = 1, #self.groupList do
-        local group = self.groupList[k]
-        for i = 1, #group.elementList do
-            local el = group.elementList[i]
+    for k = 1, #self.groups do
+        local group = self.groups[k]
+        for i = 1, #group.elements do
+            local el = group.elements[i]
             local enabledJoints = false
-            for j = 1, #el.jointList do
-                local joint = el.jointList[j]
+            for j = 1, #el.joints do
+                local joint = el.joints[j]
                 if opt.returnExtras then
                     joint.ikMetaData = {joint = joint, initConf = joint.jointConfiguration, index = 0, cnt = 0}
                 end
@@ -1419,8 +1419,8 @@ function IK:_solveProjected(opt)
     assert(ok, 'nothing to solve.')
 
     local groupHandlesToSolve = {}
-    for i = 1, #self.groupList do
-        local group = self.groupList[i]
+    for i = 1, #self.groups do
+        local group = self.groups[i]
         if group.enabled then
             groupHandlesToSolve[#groupHandlesToSolve + 1] = group.handle
         end
@@ -1452,13 +1452,13 @@ function IK:_solveProjected(opt)
     if opt.returnExtras then
         if retVal then
             local vect = {}
-            for k = 1, #self.groupList do
-                local group = self.groupList[k]
-                for i = 1, #group.elementList do
-                    local el = group.elementList[i]
+            for k = 1, #self.groups do
+                local group = self.groups[k]
+                for i = 1, #group.elements do
+                    local el = group.elements[i]
                     local jv = {}
-                    for j = 1, #el.jointList do
-                        local joint = el.jointList[j]
+                    for j = 1, #el.joints do
+                        local joint = el.joints[j]
                         if joint.ikMetaData.index == 0 then
                             joint.ikMetaData.index = #vect + 1 + #jv
                             local conf = joint.jointConfiguration
@@ -1476,12 +1476,12 @@ function IK:_solveProjected(opt)
             end
             vec = simEigen.Vector(vect)
         end
-        for k = 1, #self.groupList do
-            local group = self.groupList[k]
-            for i = 1, #group.elementList do
-                local el = group.elementList[i]
-                for j = 1, #el.jointList do
-                    local joint = el.jointList[j]
+        for k = 1, #self.groups do
+            local group = self.groups[k]
+            for i = 1, #group.elements do
+                local el = group.elements[i]
+                for j = 1, #el.joints do
+                    local joint = el.joints[j]
                     if joint.ikMetaData and joint.ikMetaData.cnt ~= 0 then
                         metaData[#metaData + 1] = joint.ikMetaData
                     end
