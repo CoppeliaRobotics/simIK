@@ -1200,7 +1200,7 @@ list matrix=simIK.getJointMatrix(int environmentHandle,int jointHandle)
 
 #### Return values:
 
-- **matrix** (float[12]): a table of 12 numbers representing the transformation matrix (the last row of the 4x4 matrix (0,0,0,1) is not returned).
+- **matrix** (float[12]): a table of 12 numbers representing the transformation matrix (the last row of the 4×4 matrix (0,0,0,1) is not returned).
 
 #### See also:
 
@@ -1473,7 +1473,7 @@ list matrix=simIK.getObjectMatrix(int environmentHandle,int objectHandle,int rel
 
 #### Return values:
 
-- **matrix** (float[12]): a table of 12 numbers representing the transformation matrix (the last row of the 4x4 matrix (0,0,0,1) is not returned)
+- **matrix** (float[12]): a table of 12 numbers representing the transformation matrix (the last row of the 4×4 matrix (0,0,0,1) is not returned)
 
 #### See also:
 
@@ -2268,7 +2268,7 @@ simIK.setObjectMatrix(int environmentHandle,int objectHandle,list matrix,int rel
 
 - **environmentHandle** (int): the handle of the environment.
 - **objectHandle** (int): the handle of the object.
-- **matrix** (float[12]): a table of 12 values representing the transformation matrix (the last row of the 4x4 matrix (0,0,0,1) is omitted)
+- **matrix** (float[12]): a table of 12 values representing the transformation matrix (the last row of the 4×4 matrix (0,0,0,1) is omitted)
 - **relativeToObjectHandle** (int, default: simIK.handle_world): the handle of an object relative to which the matrix is expressed. Otherwise, specify simIK.handle_world if you specify the absolute matrix, or simIK.handle_parent if you specify the matrix relative to the parent object.
 
 #### Return values:
@@ -2385,7 +2385,7 @@ simIK.setSphericalJointMatrix(int environmentHandle,int jointHandle,list matrix)
 
 - **environmentHandle** (int): the handle of the environment.
 - **jointHandle** (int): the handle of the joint.
-- **matrix** (float[12]): a table of 12 values representing the transformation matrix (the last row of the 4x4 matrix (0,0,0,1) is omitted). The translation part in the matrix will be ignored.
+- **matrix** (float[12]): a table of 12 values representing the transformation matrix (the last row of the 4×4 matrix (0,0,0,1) is omitted). The translation part in the matrix will be ignored.
 
 #### Return values:
 
